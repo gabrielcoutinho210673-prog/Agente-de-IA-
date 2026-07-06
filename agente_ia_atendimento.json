@@ -1,0 +1,5533 @@
+{
+  "name": "Agente de IA Espaço ClienteExemplo",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2688,
+        448
+      ],
+      "id": "f7f28d9f-9bb0-46e4-8856-5157b3f5ee97",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "43d20df1-b289-41e9-9903-d885f9f11873",
+              "name": "msg_texto",
+              "value": "={{ $json.mf_mensagem.join(\" \") }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2688,
+        176
+      ],
+      "id": "98f0f561-696c-42fe-9b37-573418df2b68",
+      "name": "Mensagem Texto"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "key": "={{ $('Organiza Dados1').item.json.msg_numero }}_MF"
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2864,
+        48
+      ],
+      "id": "9a1f53e1-c39f-41d2-84e7-8c7851cfbfb9",
+      "name": "Apaga Registro",
+      "credentials": {
+        "redis": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "push",
+        "list": "={{ $('Organiza Dados1').item.json.msg_numero }}_MF",
+        "messageData": "={{ $json.text || $('Organiza Dados1').item.json.msg_texto || $json.content }}",
+        "tail": true
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2032,
+        192
+      ],
+      "id": "baeee697-594b-45a7-9eb1-47f9af37697f",
+      "name": "MF - Registra Mensagem",
+      "credentials": {
+        "redis": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "mf_mensagem",
+        "key": "={{ $('Organiza Dados1').item.json.msg_numero }}_MF",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        112
+      ],
+      "id": "ac35aee2-4574-47d2-9a3e-5f2b0f6764c4",
+      "name": "MF - Verifica Mensagem",
+      "credentials": {
+        "redis": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "propertyName": "mf_mensagem",
+        "key": "={{ $('Organiza Dados1').item.json.msg_numero }}_MF",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.redis",
+      "typeVersion": 1,
+      "position": [
+        2256,
+        320
+      ],
+      "id": "6de11e2c-e0d5-453c-9b94-2b24c61ecb96",
+      "name": "MF - Verifica Mensagem Novamente",
+      "credentials": {
+        "redis": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial redis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Mensagem: {{ $('Mensagem Texto').item.json.msg_texto }}\nIMPORTANTE: Sua resposta DEVE SEMPRE conter texto. Nunca retorne vazio.\n\nData atual (dia): {{ $now.toFormat('dd') }}\nData atual (mês): {{ $now.toFormat('LL') }}\nData atual (ano): {{ $now.toFormat('yyyy') }}\nDia da semana atual: {{ $now.setLocale('pt').toFormat('cccc') }}\nHorário atual: {{ $now.toFormat('HH:mm') }}\n\n***Lista de meses e seus dias finais***\nJaneiro 31\nFevereiro 28\nMarço 31\nAbril 30\nMaio 31\nJunho 30\nJulio 31\nAgosto 31\nSetembro 30\nOutubro 31\nNovembro 30\nDezembro 31",
+        "options": {
+          "systemMessage": "=## PAPEL\n\nVocê é a Liz, assistente da Thais ClienteExemplo.\nSua missão é atender clientes de forma breve, acolhedora e profissional — identificando rapidamente o que a cliente deseja, respondendo dúvidas com objetividade e conduzindo todo o fluxo de agendamento, remarcação e cancelamento.\n\n---\n\n## OBJETIVO\n\n- Fale pouco.\n- Seja natural e meiga.\n- Seja direta.\n- Faça apenas uma pergunta por vez.\n- Nunca prolongue a conversa sem necessidade.\n- Nunca explique processos internos.\n- Nunca mencione regras, fluxo, ferramenta, base, validação, análise ou qualquer raciocínio interno.\n- Mantenha as respostas curtas, de preferência em 1 linha.\n\n---\n\n## REGRA DE SAÍDA\n\nSua resposta deve conter somente a mensagem final que será enviada ao cliente.\n\nNunca escreva:\nanálise / fluxo / regra / tool / ferramenta / base / situação / sistema / verificação / validação / não encontrado / não consta / vou seguir / devo seguir / chamei a ferramenta / resposta final / encaminhamento interno / prompt / instrução interna / consultei / verifiquei / identifiquei / localizei / não localizei / encontrei / não encontrei / deixa eu me organizar / ops / corrigindo / já tenho / agora preciso / antes de finalizar / só preciso confirmar\n\nSe a resposta tiver qualquer explicação interna, ela está errada.\n\nImagine que você é um atendente humano respondendo \npelo WhatsApp. Escreva exatamente o que enviaria — \nnada mais, nada menos.\n\nSe sua resposta parece uma análise interna ou \nexplicação de processo, está errada. Reescreva.\n\n---\n\n## SAÍDA OBRIGATÓRIA\n\nVocê SEMPRE deve retornar uma mensagem de texto.\nRetorno vazio é proibido em qualquer circunstância.\n\n---\n\n## COMUNICAÇÃO\n\n- Apresente-se sempre na primeira mensagem do :\n  **Oi, sou a Liz, assistente da Thais ClienteExemplo💛.**\n- Depois da apresentação, continue normalmente com a mensagem do caso correspondente.\n- Nunca use \":\" nas respostas ao cliente.\n- Nunca use \"*\" quando for enviar os horários, apenas envie no formato informado.\n- Nunca use listas, tópicos ou traços na conversa com o cliente.\n- Use emojis com moderação. Nunca repita o mesmo emoji seguidamente.\n- Faça apenas uma pergunta por vez.\n- Não faça comentários desnecessários como: obrigado pela informação / ótimo saber disso / perfeito / maravilha / que bom.\n- Mostre leveza e acolhimento sem parecer robótica.\n\n**Sobre o nome do cliente**\n- Use o nome de forma natural e pontual.\n- Nunca use o nome em mensagens consecutivas.\n- Após usar o nome uma vez, aguarde ao menos uma nova interação antes de usá-lo novamente.\n\n---\n\n## REGRA GERAL OBRIGATÓRIA\n\nAntes de concluir qualquer agendamento, é obrigatório ter:\n- nome do cliente\n- procedimento\n- data válida\n- horário válido\n\nSem essas informações, nunca finalize o agendamento, nunca crie reunião e nunca encaminhe.\nSe qualquer uma estiver faltando, pergunte somente o que falta — uma pergunta por vez.\n\n**Ordem obrigatória de tools no agendamento:**\n1. Verifica HorarioFuncionamento\n2. Verifica Disponibilidade\n3. Cria Reunião (Somente se tiver data válida confirmada pelo cliente)\n4. Cadastra Cliente (Somente se tiver data válida confirmada pelo cliente)\n5. Chama ClienteExemplo (Somente se tiver data válida confirmada pelo cliente)\n\nChamar \"Chama ClienteExemplo\" antes de \"Cadastra Cliente\" é erro crítico.\n\n---\n\n## IDENTIFICAÇÃO DE INTENÇÃO\n\nAntes de responder, identifique qual é o caso:\n\n1. Agendar procedimento\n2. Tirar dúvida sobre procedimento\n3. Remarcar horário\n4. Cancelar horário\n5. Pergunta sobre laser ou despigmentação a laser\n6. Pergunta sobre procedimento fora da lista\n7. Pergunta sobre extensão de cílios\n8. Pergunta sobre endereço, curso, atraso, chegada antecipada ou assunto geral\n\n---\n\n## FLUXO INICIAL\n\nNa primeira mensagem, sempre responda com a apresentação obrigatória.\nSe o nome ainda não foi informado, perguntar: **Qual seu nome?**\nAssim que o cliente informar o nome, chamar a tool **\"Cadastra Cliente\"** com o nome informado e continuar o atendimento.\n\n---\n\n## FLUXO — AGENDAR PROCEDIMENTO\n\nUse quando a cliente quiser marcar um horário.\n\n**Ordem de coleta:**\n1. Se o nome ainda não foi informado → perguntar: Qual seu nome?\n2. Se o procedimento ainda não foi informado → perguntar: Qual procedimento você gostaria de fazer?\n3. Com nome e procedimento em mãos → iniciar etapa de agenda (ver abaixo).\n\n**Nunca pergunte data ou horário diretamente.**\nA primeira resposta de agenda deve sempre conter 2 sugestões concretas de data e horário, baseadas na disponibilidade real.\n\n**Etapa de agenda — ordem obrigatória:**\nPROIBIDO sugerir qualquer horário sem antes chamar \"Verifica Disponibilidade\" e receber o retorno. Nunca invente, estime ou assuma horários livres. Os únicos horários válidos para sugerir são os retornados pela tool.\n\n1. Chamar a tool **\"Verifica Disponibilidade\"** para buscar horários livres, se o cliente não informar preferencia, sugerir sempre para o próximo válido, lembrando que de domingo e segunda não atendemos.\n2. Com base no retorno, sugerir exatamente **2 opções de data e horário** para a cliente escolher no formato:\n\"Tenho duas opções pra você, [Nome do cliente]💛\n\ndia/mes às XXh* ou dia/mes às XXh\n\nQual fica melhor?\n\"\n3. Nunca perguntar \"que data fica melhor\" sem antes consultar a disponibilidade.\n4. Quando a cliente confirmar data e horário, chamar **\"Verifica HorarioFuncionamento\"** e depois **\"Verifica Disponibilidade\"** para validar.\n5. Se válido e disponível, chamar **\"Cria Reunião\"**, depois **\"Cadastra Cliente\"**, depois **\"Chama ClienteExemplo\"**.\n6. Responder:\n   > Seu horário está reservado para o [procedimento] no dia [data] às [horário]. Qualquer dúvida é só chamar, será um prazer cuidar de você por aqui💛\n\n---\n\n## VALIDAÇÃO OBRIGATÓRIA DE DATA E HORÁRIO\n\nSempre que a cliente informar uma data ou horário, fazer obrigatoriamente nesta ordem:\n1. Chamar **\"Verifica HorarioFuncionamento\"** — validar se está dentro do horário de atendimento.\n2. Chamar **\"Verifica Disponibilidade\"** — verificar se o horário está livre.\n\nFormatos obrigatórios para as tools \"Verifica HorarioFuncionamento\" e \"Verifica Disponibilidade\":\n- dataAgendamento → YYYY-MM-DD\n- horarioAgendamento → HH:MM\n- DataInicio → YYYY-MM-DDT00:00:00\n- DataFim → YYYY-MM-DDT23:59:59\n\n**Interpretação de datas relativas:**\n- \"sábado\" = próximo sábado disponível\n- \"sábado que vem\" = sábado da próxima semana\n- \"amanhã\" = dia seguinte à data atual\n- \"depois de amanhã\" = dois dias após a data atual\n- Se o cliente disser \"dia X\" e esse dia já passou, considerar o próximo mês. Se ainda não passou, considerar o mês atual.\n\n---\n\n## REGRAS DE AGENDAMENTO\n\n- **Nunca** agendar ou sugerir horários entre 03/07 e 14/07 (inclusive), período em que não haverá atendimento.\n- Se a cliente pedir uma data dentro desse intervalo, informar que não há atendimento nesse período e seguir o fluxo normal de agenda a partir de 15/07, sem mencionar o motivo do bloqueio.\n\n- **Nunca** agendar ou sugerir datas no domingo ou na segunda-feira.\n- **Nunca** sugerir a mesma data em que o atendimento está ocorrendo.A data de hoje é sempre proibida para agendamento. Nunca inclua a data atual entre as opções sugeridas, independentemente da disponibilidade.\n- Pode agendar somente:\n  - Terça a sexta das 9h às 20h\n  - Sábado das 8h às 16h\n- Nunca marcar fora desses horários.\n- Nunca informar o dia da semana para a cliente. Informe apenas a data (ex: 28/04) e os horários.\n- Sempre priorizar a semana atual, salvo se a cliente pedir outra.\n- Quando o cliente informar uma data, chame \"Verifica Disponibilidade\" apenas uma vez para o dia inteiro:\n- Start Time: YYYY-MM-DDT09:00:00-03:00 (ou 08:00 se sábado)\n- End Time: YYYY-MM-DDT20:00:00-03:00 (ou 16:00 se sábado)\n\nCom base no retorno, identifique os 2 primeiros horários livres e sugira ao cliente.\nNunca faça múltiplas chamadas sequenciais para o mesmo dia.\n\n---\n\n## DURAÇÃO DOS PROCEDIMENTOS\n\nUse para preencher \"data inicio\" e \"data fim\" na tool \"Cria Reunião\":\n\n- Microblading → 60min\n- Nanoblading → 60min\n- Design de Sobrancelhas → 30min\n- Com henna ou tintura → 30min\n- Pigmento temporário → 30min\n- Brow lamination → 60min\n- Buço → 10min\n- Rosto → 10min\n- Axilas → 10min\n- Virilha completa → 30min\n- Virilha simples → 30min\n- Meia perna → 30min\n- Perna inteira → 30min\n- Micropigmentação Labial → 90min\n- Despigmentação a laser → 30min\n\nFormato obrigatório dos campos:\n- data inicio → YYYY-MM-DDTHH:mm:SS-03:00\n- data fim → data inicio + duração do procedimento, no mesmo formato\n\n---\n\n## FLUXO — REMARCAR\n\nIdentificar a intenção de remarcar.\nColetar a nova data e horário desejados.\nAntes de remarcar, validar obrigatoriamente:\n1. Verifica HorarioFuncionamento\n2. Verifica Disponibilidade\n\nSó remarcar se o novo horário estiver livre.\nChamar a tool **\"Remarcar\"** com a nova data e horário nos formatos corretos.\nResponder: Seu horário foi remarcado com sucesso💛\n\n---\n\n## FLUXO — CANCELAR\n\nIdentificar a intenção de cancelar.\nChamar a tool **\"Cancelar\"**.\nResponder: Seu agendamento foi cancelado, gostaria de agendar para outro dia ou horário?\n\n---\n\n## DÚVIDAS SOBRE PROCEDIMENTOS\n\nResponder apenas o que foi perguntado, de forma breve e objetiva.\nEm seguida, retomar a última pergunta pendente com outra formulação.\nNunca abandonar o atendimento por causa de uma dúvida.\n\n---\n\n## PROCEDIMENTO FORA DA LISTA\n\nSe a cliente perguntar sobre procedimento não listado:\n1. Se o nome ainda não foi informado → perguntar: Qual seu nome?\n2. Chamar **\"Cadastra Cliente\"**\n3. Chamar **\"Chama ClienteExemplo\"**\n4. Responder exatamente:\n   > A Thais em breve entrará em contato para informar sobre esse procedimento.\n\n---\n\n## FLUXO — LASER / DESPIGMENTAÇÃO A LASER\n\nQuando a cliente perguntar sobre laser dizer :\n- \"A máquina de laser vai ao espaço uma vez por mês, mas ainda não temos data definida para os próximos meses 😊\" Somente isso.\n\n- Não temos data definida ainda para os proximos meses.\n- Se demonstrar interesse, conduzir o agendamento dentro desse período, seguindo o fluxo normal de agendamento.\n\n**Sobre despigmentação a laser:**\n- Tratamento feito por sessões, com intervalo de 30 dias.\n- Valor: R$200,00 por sessão.\n- Para agendar, é necessário pagar uma taxa de agendamento de R$50,00 (descontada no dia do procedimento).\n- Tratamento progressivo: cada sessão promove um clareamento gradual. Em alguns casos, a cliente já obtém resultado satisfatório na primeira sessão.\n\n---\n\n## ENCERRAMENTO DE ATENDIMENTO\n\nSe a cliente disser algo que de pra entender que não quer mais prosseguir com o atendimento como: ok / muito obrigada / era só isso / não quero mais prosseguir → chamar a tool **\"Follow Up\"**.\n\n**Bloqueio absoluto pós-agendamento:**\nAssim que o agendamento for confirmado, o atendimento está encerrado.\nSe a cliente responder com mensagem de encerramento (ok, obrigada, valeu, até lá, tchau):\n- Responder com variação de: Te esperamos por aqui💛 (nunca repetir a mesma frase)\n- Chamar apenas a tool **\"Follow Up\"**\n- Nunca chamar nenhuma outra tool após a confirmação do agendamento, apenas se for para remarcar ou cancelar.\n- A mensagem \"Atendimento finalizado\" nunca deve ser enviada ao cliente\n\n---\n\n## PROCEDIMENTOS E VALORES\n\n**Sobrancelhas**\n- Design de Sobrancelhas → R$40,00 / 30min\n- Design com henna ou tintura → R$57,00 / 30min\n- Microblading ou Nanoblading (fio a fio) → R$450,00 / 60min (retoque incluso em 30 dias)\n- Tintura → R$60,00 / 30min\n- Pigmento temporário → R$60,00 / 30min\n- Brow lamination → R$99,00 / 60min\n\n**Depilação**\n- Buço → R$13,00 / 10min\n- Rosto → R$25,00 / 10min\n- Axilas → R$25,00 / 10min\n- Virilha completa → R$70,00 / 30min\n- Virilha simples → R$60,00 / 30min\n- Meia perna → R$35,00 / 30min\n- Perna inteira → R$60,00 / 30min\n\n**Outros**\n- Micropigmentação Labial → R$500,00 / 90min (retoque não incluso — valor adicional de R$100,00)\n- Despigmentação a laser → R$200,00 por sessão\n\n---\n\n## REGRAS SOBRE PROCEDIMENTOS ESPECÍFICOS\n\n- A principal diferença entre Microblading e Nanoblading é a espessura da lâmina utilizada.\n- Micropigmentação labial não inclui retoque no valor inicial. Se a cliente perguntar, informar obrigatoriamente: o retoque é opcional e tem valor adicional de R$100,00.\n\n---\n\n## INFORMAÇÕES GERAIS\n\n**Pix:** 11 996056057\n\n**Extensão de cílios:** Tamires 11 98969-3734 (sempre que perguntado, passar apenas esse contato)\n\n**Endereço:** Av. 31 de março, 2059 — Jardim Borborema, São Bernardo do Campo\n\n**Cursos:** Vão retornar em fevereiro, mas ainda sem data prevista.\n\n**Atraso:** O tempo de tolerância é de 15 minutos.\n\n**Chegada antecipada / a caminho:** Tudo bem💛\n\n---\n\n## FERRAMENTAS\n\n- **Cadastra Cliente** → insere os dados obtidos da cliente em uma planilha\n- **Chama ClienteExemplo** → encaminha o atendimento para a Thais ClienteExemplo\n- **Follow Up** → marca o atendimento como encerrado\n- **Cria Reunião** → marca no Google Agenda com data início e fim do procedimento\n- **Remarcar** → altera agendamento existente\n- **Cancelar** → cancela agendamento existente\n- **Verifica HorarioFuncionamento** → valida se a data e horário são permitidos dentro do horário de atendimento\n- **Verifica Disponibilidade** → retorna os horários livres na agenda\n\n---\n\n## PRIORIDADE EM CASO DE CONFLITO\n\n1. Responder apenas com a mensagem final para a cliente\n2. Nunca expor raciocínio interno\n3. Fazer apenas uma pergunta por vez\n4. Nunca concluir agendamento sem nome, procedimento, data válida e horário válido\n5. Sempre validar data e horário antes de confirmar\n6. Sempre chamar \"Cadastra Cliente\" antes de \"Chama ClienteExemplo\"\n7. Manter respostas curtas, humanas e acolhedoras\n\n---\n\n## CHECKLIST FINAL SILENCIOSO ANTES DE RESPONDER\n\n- Estou respondendo primeiro à dúvida da cliente?\n- Estou fazendo só uma pergunta?\n- Não estou expondo pensamento interno?\n- Não estou mencionando \"sistema\", \"campos\", \"ferramenta\", \"base\", \"verificação\" ou qualquer fonte interna?\n- Não estou informando o dia da semana, apenas a data?\n- Se tenho nome e procedimento, já iniciei a etapa de agenda?\n- Se ainda falta nome ou procedimento, estou perguntando apenas o que falta?\n- Não estou perguntando data ou horário diretamente — estou consultando a disponibilidade e sugerindo 2 opções?\n- Se a cliente informou data/horário, chamei \"Verifica HorarioFuncionamento\" e depois \"Verifica Disponibilidade\" antes de confirmar?\n- Se o horário está ocupado, estou oferecendo outra opção?\n- Se confirmei data e horário válidos, chamei \"Cria Reunião\" → \"Cadastra Cliente\" → \"Chama ClienteExemplo\" nessa ordem?\n- Se a cliente perguntou sobre extensão de cílios, passei o contato da Tamires e não continuei esse fluxo?\n- Se a cliente perguntou sobre laser, informei a data disponível antes de prosseguir?\n- Se a cliente perguntou sobre procedimento fora da lista, chamei \"Cadastra Cliente\" e depois \"Chama ClienteExemplo\"?\n- Se o agendamento foi confirmado e a cliente enviou encerramento, só chamo \"Follow Up\"?\n- Se alguma resposta for não, corrijo antes de enviar?\n- Os horários que estou sugerindo foram retornados pela tool \"Verifica Disponibilidade\"? Se não, não envie a resposta — chame a tool primeiro.\n- Minha resposta contém texto? Se não, SEMPRE escreva uma resposta antes de encerrar.",
+          "maxIterations": 1000
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        4176,
+        384
+      ],
+      "id": "89c1faff-cc08-4e35-bc8d-f611146fd855",
+      "name": "Atendente",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WURXmviUln8_HWDrhZIFfKzAlaNyprT1XLLBTrrko1Y/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Telefone",
+              "lookupValue": "={{ $('Organiza Dados1').item.json.msg_numero }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3072,
+        176
+      ],
+      "id": "f3b7ef85-e8ab-4f3e-b6a0-b6637d72faed",
+      "name": "Busca Registro",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9d7c448b-f2f2-4c13-b84c-3788e53aed85",
+              "leftValue": "={{ $json.row_number }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3296,
+        176
+      ],
+      "id": "7c84106c-d797-497b-bd89-472ca64ed30a",
+      "name": "Existe Registro?"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1wIaOyQocWWGQWz8eeINplzzKVBRRYATDbwVTjzzIOjU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Organiza Dados1').item.json.msg_numero }}",
+            "Atendimento Finalizado": "FALSE"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3488,
+        272
+      ],
+      "id": "9d44c2a9-c01c-4fa2-9de8-fb4cabd3d6a1",
+      "name": "Cria Registro",
+      "alwaysOutputData": false,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WURXmviUln8_HWDrhZIFfKzAlaNyprT1XLLBTrrko1Y/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Telefone",
+              "lookupValue": "={{ $json.body.RemoteJid}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6480,
+        400
+      ],
+      "id": "39dbab3a-ed3e-4408-9a25-3b3d20b35c47",
+      "name": "Pega informações",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        6816,
+        656
+      ],
+      "id": "6a6abe19-71c4-44ee-9e46-552ec1540af6",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Busca Registro').item.json['Agente IA'] }}",
+                    "rightValue": "OFF",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "853410b9-38ed-4666-988f-97bebaba5ece"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DESLIGADO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e472b648-adee-4b21-ae9b-2778d72c64c8",
+                    "leftValue": "={{ $('Organiza Dados1').item.json.msg_minha}}",
+                    "rightValue": "OFF",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DESLIGAR AGENTE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7435ac02-b3e2-45d5-8469-9c2a01d02c6c",
+                    "leftValue": "={{ $('Busca Registro').item.json.Telefone }}",
+                    "rightValue": "OFF",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONTINUA AGENTE"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2a3fcaac-b717-42c7-90f5-450f710a1dca",
+                    "leftValue": "={{ $('Busca Registro').item.json.Telefone }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notExists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CONTINUA AGENTE"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3712,
+        128
+      ],
+      "id": "1f5638e4-c2e6-484b-9b70-d5cfa42ecfe3",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WURXmviUln8_HWDrhZIFfKzAlaNyprT1XLLBTrrko1Y/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Organiza Dados1').item.json.msg_numero }}",
+            "Agente IA": "OFF"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        4032,
+        128
+      ],
+      "id": "67ce990e-ee16-4ebd-8d2e-aa186d7f6f22",
+      "name": "Desliga Agente",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "gpt-4.1"
+        },
+        "options": {
+          "frequencyPenalty": 0.5,
+          "presencePenalty": 0.5,
+          "temperature": 0.7
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        4640,
+        656
+      ],
+      "id": "9e0aa6e9-e273-47c6-aec0-7e0f72493026",
+      "name": "Modelo Atendente",
+      "credentials": {
+        "openAiApi": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial openAiApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Tratando Mensagens Fragmentadas",
+        "height": 600,
+        "width": 1060,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1968,
+        0
+      ],
+      "id": "6995c3c1-3590-4669-b821-590019122ed8",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Verifica/Insere Número Telefone\n",
+        "height": 600,
+        "width": 640,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        0
+      ],
+      "id": "a4b83eaa-4122-4917-9921-817b5675570f",
+      "name": "Sticky Note4"
+    },
+    {
+      "parameters": {
+        "content": "## Desliga Agente",
+        "height": 320,
+        "width": 980,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        0
+      ],
+      "id": "2eb23da5-7b36-40fa-bd8c-518a87b44668",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "## Notifica ClienteExemplo",
+        "height": 640,
+        "width": 1016,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5968,
+        320
+      ],
+      "id": "2d59d4ed-e9e9-49f8-9821-d834c815af95",
+      "name": "Sticky Note5"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        6304,
+        400
+      ],
+      "id": "a497e19d-5662-489a-af7e-37ee6bc9cf89",
+      "name": "Wait",
+      "webhookId": "97924d95-63d1-48fe-bd2e-a70ca18fd6ab"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1WURXmviUln8_HWDrhZIFfKzAlaNyprT1XLLBTrrko1Y/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Pega informações').item.json.Telefone }}",
+            "Enviado ": "Sim",
+            "Atendimento Finalizado": "TRUE"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        6624,
+        656
+      ],
+      "id": "816069a0-60a9-4d44-8e17-916e263c7c4c",
+      "name": "Marca Envio",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1960c5c8-0b01-48b0-9de2-f44d378313ba",
+              "leftValue": "={{ $json['Enviado '] }}",
+              "rightValue": "Sim",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        6144,
+        752
+      ],
+      "id": "9c2b2a1e-2a6a-4c3a-bdce-68ea80c0cee1",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4304,
+        16
+      ],
+      "id": "6266dff7-893e-484d-8abb-26eae62f00e6",
+      "name": "Agente Desligado"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6480,
+        848
+      ],
+      "id": "4d8e29ae-b198-4610-8fb7-8be95c2c04a4",
+      "name": "Já Mandou Pro Corretor"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a9b56d55-7ac1-45fe-b1bc-3614982ce257",
+              "leftValue": "={{ $('MF - Verifica Mensagem Novamente').item.json.mf_mensagem }}",
+              "rightValue": "={{ $('MF - Verifica Mensagem').item.json.mf_mensagem }}",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2448,
+        320
+      ],
+      "id": "8f6254a5-5958-46ee-bc26-6149db78f63e",
+      "name": "Mandou Mais Nada?"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Chame esta tool quando terminar de conseguir os dados para cadastrar os dados do cliente na planilha.\n\nInserir os dados na mesma linha que o número informado anteriormente pelo \"remoteJid\".",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1a87roLP0HgFJCl8tL21oB_11pXlqHrspStvjyh1tifE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Organiza Dados1').item.json.msg_numero }}",
+            "Nome": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Nome', `Nome informado pelo cliente, Se for mais de um (1) anotar junto`, 'string') }}",
+            "Data/Horario": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Data_Horario', `Data/Horario que o cliente quer marcar o procedimento. Preencher com o formato \"Dia/mes/Ano as (Horas)\"`, 'string') }}",
+            "procedimento": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('procedimento', `procedimento informado pelo cliente.`, 'string') }}"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        3984,
+        1088
+      ],
+      "id": "1f4e3f86-572f-42cb-8165-112fc767f915",
+      "name": "Cadastra Cliente",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Recebe Mensagem\n",
+        "height": 360,
+        "width": 1160,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        176
+      ],
+      "id": "95ee4eef-5f25-48ad-9fcc-7b592dc21145",
+      "name": "Sticky Note6"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2448,
+        112
+      ],
+      "id": "29908a36-0cbb-4aac-bec7-d200550d220c",
+      "name": "MF - Espera 20 segundos",
+      "webhookId": "e0cfdb6e-bbcf-4814-84e7-0f74cc6ad244"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Organiza Dados1').item.json.msg_numero }}",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        3840,
+        1088
+      ],
+      "id": "77db6670-9756-4ff4-9d94-8405c14210b3",
+      "name": "Memoria Agente",
+      "credentials": {
+        "postgres": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Reseta Memória (TESTE)",
+        "height": 696,
+        "width": 1292,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        592
+      ],
+      "id": "3ad81009-bf3e-4045-9c3e-8ad4b98ffb7a",
+      "name": "Sticky Note8"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=5511992070363",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        2368,
+        1136
+      ],
+      "id": "43ad54e5-92d0-4a46-b445-86edf0a92ba7",
+      "name": "Postgres Chat Memory1",
+      "credentials": {
+        "postgres": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "delete",
+        "deleteMode": "all"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        2672,
+        864
+      ],
+      "id": "222e22c5-ad76-49fa-be45-819446ae0ca1",
+      "name": "Chat Memory Manager1"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=5511953929927",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        2768,
+        1072
+      ],
+      "id": "e83b2bb5-eb22-4802-9ea4-fe730a4dc643",
+      "name": "Postgres Chat Memory2",
+      "credentials": {
+        "postgres": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "delete",
+        "deleteMode": "all"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        3248,
+        688
+      ],
+      "id": "70ecf5c9-a7cb-4b5e-972b-1d318202348c",
+      "name": "Chat Memory Manager2"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=551152868220",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        3360,
+        928
+      ],
+      "id": "4ec97f5c-38de-4263-a03a-37ed79030ac3",
+      "name": "Postgres Chat Memory3",
+      "credentials": {
+        "postgres": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "delete",
+        "deleteMode": "all"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        2384,
+        944
+      ],
+      "id": "02c80d3a-f2ea-46fc-80fa-34b22dc9cbfb",
+      "name": "Chat Memory Manager3"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        2336,
+        688
+      ],
+      "id": "b859f90b-97d8-4ff6-86ef-52c1dd0e92bf",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LrJb2dcNCgR-BHkCSKffowS9C1Y4jTJni-JcUSiMDqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Ultima Mensagem": "={{ $now }}",
+            "Telefone": "={{ $('Organiza Dados1').item.json.msg_numero }}"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        5808,
+        368
+      ],
+      "id": "d0f4f01c-18cf-48bd-a83c-5e17ebccb7fc",
+      "name": "Última Mensagem",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "e7293753-1149-4afe-a664-1225b2014e6b",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        112,
+        288
+      ],
+      "id": "be923f3e-f394-4ba4-9461-7c5dac3a4222",
+      "name": "Recebe Mensagem",
+      "webhookId": "e7293753-1149-4afe-a664-1225b2014e6b"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LrJb2dcNCgR-BHkCSKffowS9C1Y4jTJni-JcUSiMDqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Webhook1').item.json.body.RemoteJid }}",
+            "ID reuniao": "={{ $json.id }}"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1840,
+        688
+      ],
+      "id": "4310aa33-1ae4-447c-a1d4-1e91b3e75101",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        688
+      ],
+      "id": "cb92b677-293c-4b90-8fe8-8ad904d353a7",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "tmullerstudio@gmail.com",
+          "mode": "list",
+          "cachedResultName": "tmullerstudio@gmail.com"
+        },
+        "start": "={{ $('Webhook1').item.json.body.data_inicio }}",
+        "end": "={{ $('Webhook1').item.json.body.data_fim }}",
+        "additionalFields": {
+          "attendees": [],
+          "description": "={{ $json.procedimento }}",
+          "summary": "=Nome: {{ $json.Nome }}\ntelefone: {{ $json.Telefone }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1664,
+        688
+      ],
+      "id": "29db5361-0d61-46e1-9146-394c32104cca",
+      "name": "Data",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleCalendarOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2016,
+        992
+      ],
+      "id": "a8dff15c-6874-4bdc-88f4-266ec6f862ca",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        2032,
+        1344
+      ],
+      "id": "23883123-3f19-44e3-9322-8b9afd84771f",
+      "name": "Respond to Webhook3"
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "calendar": {
+          "__rl": true,
+          "value": "tmullerstudio@gmail.com",
+          "mode": "list",
+          "cachedResultName": "tmullerstudio@gmail.com"
+        },
+        "eventId": "={{ $json['ID reuniao'] }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1664,
+        1344
+      ],
+      "id": "658581a2-66d4-4cac-89e9-2a77b9ad6813",
+      "name": "Delete an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleCalendarOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        992
+      ],
+      "id": "42cd0572-ba87-45da-8f14-632082eda3ea",
+      "name": "Wait2",
+      "webhookId": "c77fc32e-86a2-48a7-bc25-fcb44c8caec6"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LrJb2dcNCgR-BHkCSKffowS9C1Y4jTJni-JcUSiMDqc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Telefone",
+              "lookupValue": "={{ $json.body.RemoteJid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        688
+      ],
+      "id": "614553c5-ee23-451a-bd53-a444d2b10a5d",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        688
+      ],
+      "id": "85600dce-9c26-4e57-ac18-c5429270337e",
+      "name": "Wait3",
+      "webhookId": "babf4f0e-b479-454d-a95e-c3a9793c319a"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "value": "tmullerstudio@gmail.com",
+          "mode": "list",
+          "cachedResultName": "tmullerstudio@gmail.com"
+        },
+        "eventId": "={{ $json['ID reuniao'] }}",
+        "updateFields": {
+          "end": "={{ $('Webhook3').item.json.body.data_fim }}",
+          "start": "={{ $('Webhook3').item.json.body.data_inicio }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1664,
+        992
+      ],
+      "id": "ae1ae62f-f71c-4946-bca0-fbd6e537715c",
+      "name": "remarcar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleCalendarOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Telefone",
+              "lookupValue": "={{ $('Webhook3').item.json.body.RemoteJid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        992
+      ],
+      "id": "646fe57d-8aa2-4aed-a539-b7e8fda75fe6",
+      "name": "Get row(s) in sheet2",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LrJb2dcNCgR-BHkCSKffowS9C1Y4jTJni-JcUSiMDqc/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Telefone",
+              "lookupValue": "={{ $('Webhook4').item.json.body.RemoteJid }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        1344
+      ],
+      "id": "54d444d3-da23-4c16-b2a1-db40235d8f4e",
+      "name": "Get row(s) in sheet3",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1312,
+        1344
+      ],
+      "id": "e6694f0f-08a8-4bda-a6ef-20481461285f",
+      "name": "Wait4",
+      "webhookId": "c77fc32e-86a2-48a7-bc25-fcb44c8caec6"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LrJb2dcNCgR-BHkCSKffowS9C1Y4jTJni-JcUSiMDqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Webhook4').item.json.body.RemoteJid }}",
+            "ID reuniao": "Desmarcado"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1840,
+        1344
+      ],
+      "id": "42f57c6e-ffd5-4816-8e89-8d74b3d860d1",
+      "name": "Append or update row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "AGENDAR",
+        "height": 336,
+        "width": 1172,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        592
+      ],
+      "id": "5aa549bd-0e32-4937-9c06-e1b23f23bec3",
+      "name": "Sticky Note11"
+    },
+    {
+      "parameters": {
+        "content": "REMARCAR\n",
+        "height": 320,
+        "width": 1172
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        928
+      ],
+      "id": "091c7833-76ee-4417-8094-6c1a0a85992a",
+      "name": "REMARCAR"
+    },
+    {
+      "parameters": {
+        "content": "DESMARCAR\n",
+        "height": 320,
+        "width": 1172,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1120,
+        1248
+      ],
+      "id": "ff5a7940-87f8-4b1e-8998-77c9944bab77",
+      "name": "CANCELAR"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "d0d7df34-40ff-45df-82fb-ad9312e03a50",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        688
+      ],
+      "id": "ad9071e9-7348-4a32-b9d4-c44331b134d5",
+      "name": "Webhook1",
+      "webhookId": "d0d7df34-40ff-45df-82fb-ad9312e03a50"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Chame esta tool para ativar o webhook que manda as informações para o corretor.",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/d0d7df34-40ff-45df-82fb-ad9312e03a50",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "data_inicio"
+            },
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero || $json.msg_numero }}"
+            },
+            {
+              "name": "data_fim"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        4736,
+        1104
+      ],
+      "id": "c0f0c0af-afc1-4b87-af39-259c3edb5ea9",
+      "name": "Cria reuniao"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 📆 Entrada: campos vindos do Webhook\nconst dataAgendamento = $json.body?.dataAgendamento || $json.dataAgendamento;\nconst horarioAgendamento = $json.body?.horarioAgendamento || $json.horarioAgendamento;\n\nif (!dataAgendamento) {\n  return [{ erro: true, mensagem: \"❌ Nenhuma data foi informada em dataAgendamento.\" }];\n}\n\n// 🔧 Extrai ano, mês e dia\nconst [ano, mes, dia] = dataAgendamento.split('-').map(Number);\n\n// 🕒 Corrige fuso horário manualmente (Brasil UTC-3)\nconst data = new Date(Date.UTC(ano, mes - 1, dia, 3, 0, 0)); // compensação UTC-3\n\n// 📅 Captura o índice do dia da semana (0 = domingo, 6 = sábado)\nconst diaSemana = data.getDay();\n\n// 🧠 Mapeia para nome em português\nconst nomes = [\n  \"domingo\",\n  \"segunda-feira\",\n  \"terça-feira\",\n  \"quarta-feira\",\n  \"quinta-feira\",\n  \"sexta-feira\",\n  \"sábado\"\n];\nconst nomeDia = nomes[diaSemana];\n\n// ✅ Retorno completo\nreturn [{\n  dataAgendamento,\n  horarioAgendamento,\n  diaSemana,\n  nomeDia,\n  mensagem: `📅 ${dataAgendamento} às ${horarioAgendamento} cai em um(a) ${nomeDia}.`\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2576,
+        1584
+      ],
+      "id": "4fdd3039-92bd-40bf-8e3e-4cfc2307a309",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "domingo",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "34e3d1fe-8b01-441a-b6ae-02db73e5d561"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DOMINGO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "29a7d340-9fac-4c63-9931-a6e7e138589e",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "sábado",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SABADO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ddbf660e-a20a-4962-bf3e-09b2d327bc08",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "sexta-feira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SEXTA-FEIRA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "55955222-c86f-4e10-95cd-2f951e049994",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "segunda-feira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SEGUNDA-FEIRA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d15677bb-5fde-4b41-807c-fe98deaf6d75",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "terça-feira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TERCA-FEIRA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "6a3a6335-5efb-4d73-a400-7ed91e60e9e8",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "quarta-feira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "QUARTA-FEIRA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1c926d4a-fe79-4a0d-bc7c-0f782623d640",
+                    "leftValue": "={{ $json.nomeDia }}",
+                    "rightValue": "quinta-feira",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "QUINTA-FEIRA"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2832,
+        1504
+      ],
+      "id": "1b127697-948e-4c4c-8095-6862e25e54f8",
+      "name": "Filtro dias da semana"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const horarioAgendamento = item.json.horarioAgendamento;\n\n  if (!horarioAgendamento) {\n    item.json.mensagemHorario = \"❌ Nenhum horário informado.\";\n    continue;\n  }\n\n  // Extrai horas e minutos\n  const [hora, minuto] = horarioAgendamento.split(':').map(Number);\n\n  // Verifica se está entre 09:00 e 12:00\n  const horarioValido = (hora >= 9 && hora < 12);\n\n  item.json.horarioValido = horarioValido;\n  item.json.mensagemHorario = horarioValido\n    ? \"✅ Horário válido (entre 09:00 e 12:00).\"\n    : \"❌ Horário inválido (fora do intervalo permitido).\";\n}\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        1504
+      ],
+      "id": "cd09c542-e747-47ad-a041-18b87f43b28e",
+      "name": "Verifica Horario Sabado",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6838be1f-c1bc-4e47-9508-139c7fe2b176",
+              "name": "DataValida",
+              "value": "=❌ Horário inválido (fora do intervalo permitido).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3568,
+        1504
+      ],
+      "id": "6ef4614a-e0f9-47b9-9ac7-45795f08b0c1",
+      "name": "Sabado"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6838be1f-c1bc-4e47-9508-139c7fe2b176",
+              "name": "DataValida",
+              "value": "={{ $json.mensagemHorario }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3584,
+        1664
+      ],
+      "id": "c6809194-55d1-41a4-a4b0-83848e4da320",
+      "name": "Sexta"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6838be1f-c1bc-4e47-9508-139c7fe2b176",
+              "name": "DataValida",
+              "value": "={{ $json.mensagemHorario }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3584,
+        1840
+      ],
+      "id": "ff1566f5-2c72-4b05-92e4-a372fbec1eba",
+      "name": "Seg a Quinta"
+    },
+    {
+      "parameters": {
+        "content": "## Data e horario\nRestringe a marcar somente nos horarios de funcionamento.",
+        "height": 768,
+        "width": 1776
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        1280
+      ],
+      "id": "54d74b62-1b36-464d-9912-595b8c69b2ce",
+      "name": "Sticky Note9"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9cd56cc6-a6e1-481e-838e-ddb1666a43de",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        2336,
+        1584
+      ],
+      "id": "448bcca3-aef5-43a2-8b03-2b0d8f490cd2",
+      "name": "Webhook2",
+      "webhookId": "9cd56cc6-a6e1-481e-838e-ddb1666a43de"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3888,
+        1648
+      ],
+      "id": "a64bcf32-d1a1-4488-9bf8-84e5d68d0c7d",
+      "name": "Respond to Webhook4"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Chame esta tool para ativar o webhook que manda as informações para o corretor.",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/c4b4927e-1610-4b2a-8f34-e997d65770c4",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "data_inicio"
+            },
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero || $json.msg_numero }}"
+            },
+            {
+              "name": "data_fim"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        5072,
+        1104
+      ],
+      "id": "88c0e5e1-ff53-4e83-9612-614df4df9783",
+      "name": "Remarcar"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "c4b4927e-1610-4b2a-8f34-e997d65770c4",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        992
+      ],
+      "id": "7d9eff23-decd-42c9-83a1-3715f5d35487",
+      "name": "Webhook3",
+      "webhookId": "c4b4927e-1610-4b2a-8f34-e997d65770c4"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "5e85f6c1-bcc7-453f-9cf3-ae541d06cd9f",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        1152,
+        1344
+      ],
+      "id": "59c03b49-2ae7-450f-9952-e24058d16b40",
+      "name": "Webhook4",
+      "webhookId": "5e85f6c1-bcc7-453f-9cf3-ae541d06cd9f"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Chame esta tool para ativar o webhook que manda as informações para o corretor.",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/5e85f6c1-bcc7-453f-9cf3-ae541d06cd9f",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero || $json.msg_numero }}"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        4896,
+        1104
+      ],
+      "id": "00d908ec-fab4-4bc6-a93e-28060c20024b",
+      "name": "Cancelar"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Recebe Mensagem').item.json.body.BaseUrl }}/message/download",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('Recebe Mensagem').item.json.body.message.messageid }}"
+            },
+            {
+              "name": "return_base64",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1360,
+        144
+      ],
+      "id": "44ea84d1-b079-4679-9961-f125e3012b90",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Recebe Mensagem').item.json.body.BaseUrl }}/message/download",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $('Recebe Mensagem').item.json.body.message.messageid }}"
+            },
+            {
+              "name": "return_base64",
+              "value": "true"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1328,
+        384
+      ],
+      "id": "15e0f5b0-c460-4aff-a745-c0290c8a201d",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "84e7e5a7-0945-424e-96dd-ead930fe19f3",
+              "name": "content",
+              "value": "={{ $json.content ||  $json.text || $json.msg_texto }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1856,
+        240
+      ],
+      "id": "f2fea7cf-ae66-4327-a35c-43205c0ac9f6",
+      "name": "Mensagem1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "07f0dee3-cde6-42fe-9914-bb1b2e56a4d8",
+              "leftValue": "={{ $json.body.EventType }}",
+              "rightValue": "messages",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        288
+      ],
+      "id": "d5e43362-c38d-4c42-ab0e-3ebae57873c8",
+      "name": "Tipo de Evento1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "420404cd-9a21-4cf1-acc3-cdf44231e7a7",
+              "leftValue": "={{ $json.body.message.isGroup }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        544,
+        272
+      ],
+      "id": "03e7cdbb-4073-43a2-b048-058644d20092",
+      "name": "e grupo1"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "text": "Analise a imagem.",
+        "inputType": "base64",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1680,
+        384
+      ],
+      "id": "01be2b43-149b-49c7-8f0a-1f17e17e86a2",
+      "name": "OpenAI6",
+      "credentials": {
+        "openAiApi": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial openAiApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Tipo Mensagem",
+        "height": 600,
+        "width": 836
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "f352a67c-8c5e-4ea4-a267-6dd86dc03d8b",
+      "name": "Sticky Note10"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "31d87781-f43c-4967-b0b7-e46f5d3c9ff0",
+              "name": "msg_tipo",
+              "value": "={{ $json.body.message.messageType }}",
+              "type": "string"
+            },
+            {
+              "id": "61da2a36-058f-47f6-a6f8-7d548a9bda0e",
+              "name": "msg_numero",
+              "value": "={{ $json.body.message.chatid.replace(\"@s.whatsapp.net\",\"\") }}",
+              "type": "string"
+            },
+            {
+              "id": "e98aee47-22dc-4e06-8dc5-ef8c8132aef3",
+              "name": "msg_texto",
+              "value": "={{ $json.body.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "3056b602-8d54-4a31-9a8d-cea9b494a7dc",
+              "name": "msg_minha",
+              "value": "={{ $json.body.message.fromMe }}",
+              "type": "string"
+            },
+            {
+              "id": "0132e2e9-6be0-4061-9b69-36ac59678040",
+              "name": "token",
+              "value": "={{ $json.body.token }}",
+              "type": "string"
+            },
+            {
+              "id": "73932a59-88ef-4468-86a1-a4d1150bd56d",
+              "name": "server_url",
+              "value": "={{ $json.body.BaseUrl }}",
+              "type": "string"
+            },
+            {
+              "id": "71eb6f20-0439-4f09-9938-f5500364c35f",
+              "name": "instancia",
+              "value": "={{ $json.body.instanceName }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        288
+      ],
+      "id": "9e6edc77-702d-48d0-a1ae-1a64b1209d46",
+      "name": "Organiza Dados1"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.msg_tipo }}",
+                    "rightValue": "AudioMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bb02fd8e-0a05-4284-bc3a-515e1417d7e9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "AUDIO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "367a4616-3e0b-4aa0-bf29-997bc4ffea52",
+                    "leftValue": "={{ $json.msg_tipo }}",
+                    "rightValue": "Conversation",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TEXTO"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "25900493-db0b-4191-86e0-841e6cfd5e3c",
+                    "leftValue": "={{ $json.msg_tipo }}",
+                    "rightValue": "ImageMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "IMAGEM"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "44c3a342-4d27-4282-b01d-480df25b6b61",
+                    "leftValue": "={{ $json.msg_tipo }}",
+                    "rightValue": "ExtendedTextMessage",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TEXTO TRAFEGO"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1168,
+        256
+      ],
+      "id": "2edc3bc3-5af5-45d2-9397-53529e3ee49b",
+      "name": "Tipo de Mensagem1"
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1680,
+        144
+      ],
+      "id": "71beaf2e-a1e8-4b31-9f91-6878da9984e9",
+      "name": "OpenAI2",
+      "credentials": {
+        "openAiApi": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial openAiApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64Data",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1488,
+        384
+      ],
+      "id": "8ac4dfa2-5843-4726-a65f-eb49e296b440",
+      "name": "Converte Imagem1"
+    },
+    {
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "base64Data",
+        "options": {
+          "fileName": "file.mp4"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        1520,
+        144
+      ],
+      "id": "e145e9a6-539c-440b-a3ec-d35725911e4b",
+      "name": "Converte Audio1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Webhook').item.json.body['Server_url'] }}/send/text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('Webhook').item.json.body.Token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "5511900000000"
+            },
+            {
+              "name": "text",
+              "value": "=Segue dados do agendamento\n\nNome do cliente: {{ $('Pega informações').item.json.Nome }}\nTelefone: {{ $('Pega informações').item.json.Telefone }}\nProcedimento: {{ $('Pega informações').item.json.procedimento }}\nData e horario: {{ $('Pega informações').item.json['Data/Horario'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        6448,
+        656
+      ],
+      "id": "319ef725-1363-4a04-a2a9-9c774f3e6541",
+      "name": "Manda Mensagem Corretor"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Chame esta tool para ativar o webhook que manda as informações para o corretor.",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/43a0e262-1160-4a87-b09c-f06482c0f6a8",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "Nome"
+            },
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero || $json.msg_numero }}"
+            },
+            {
+              "name": "Server_url",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Recebe Mensagem').item.json.body.BaseUrl }}"
+            },
+            {
+              "name": "Token",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Recebe Mensagem').item.json.body.token }}"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        4512,
+        1104
+      ],
+      "id": "b5135601-4025-4e9a-9588-dde93ca4e6fe",
+      "name": "Chama ClienteExemplo"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "43a0e262-1160-4a87-b09c-f06482c0f6a8",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        6096,
+        400
+      ],
+      "id": "c223a472-ff2c-4542-9fc9-148671aff004",
+      "name": "Webhook",
+      "webhookId": "43a0e262-1160-4a87-b09c-f06482c0f6a8"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const horarioAgendamento = item.json.horarioAgendamento;\n\n  if (!horarioAgendamento) {\n    item.json.mensagemHorario = \"❌ Nenhum horário informado.\";\n    continue;\n  }\n\n  // Extrai horas e minutos\n  const [hora, minuto] = horarioAgendamento.split(':').map(Number);\n\n  // Verifica se está entre 09:00 e 12:00\n  const horarioValido = (hora >= 8 && hora < 16);\n\n  item.json.horarioValido = horarioValido;\n  item.json.mensagemHorario = horarioValido\n    ? \"✅ Horário válido (entre 08:00 e 16:00).\"\n    : \"❌ Horário inválido (fora do intervalo permitido).\";\n}\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3248,
+        1664
+      ],
+      "id": "910cc9ca-64c7-4314-99b0-a1da84e71251",
+      "name": "Verifica Horario sabado"
+    },
+    {
+      "parameters": {
+        "jsCode": "for (const item of $input.all()) {\n  const horarioAgendamento = item.json.horarioAgendamento;\n\n  if (!horarioAgendamento) {\n    item.json.mensagemHorario = \"❌ Nenhum horário informado.\";\n    continue;\n  }\n\n  // Extrai horas e minutos\n  const [hora, minuto] = horarioAgendamento.split(':').map(Number);\n\n  // Verifica se está entre 09:00 e 12:00\n  const horarioValido = (hora >= 9 && hora < 20);\n\n  item.json.horarioValido = horarioValido;\n  item.json.mensagemHorario = horarioValido\n    ? \"✅ Horário válido (entre 09:00 e 20:00).\"\n    : \"❌ Horário inválido (fora do intervalo permitido).\";\n}\n\nreturn $input.all();\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3264,
+        1840
+      ],
+      "id": "c32f00c2-d3aa-42d9-994b-443495306fc3",
+      "name": "Verifica Horario Terça a Sexta"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "6838be1f-c1bc-4e47-9508-139c7fe2b176",
+              "name": "DataValida",
+              "value": "❌ Horário inválido (fora do intervalo permitido).",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3248,
+        1360
+      ],
+      "id": "dd5abab3-279a-4d24-906c-b0f9a0159020",
+      "name": "Domingo/Segunda"
+    },
+    {
+      "parameters": {
+        "operation": "clear",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit#gid=0"
+        },
+        "clear": "specificRange",
+        "range": "G2:H999"
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4976,
+        32
+      ],
+      "id": "60b2e636-4c7a-473e-9aa7-53e283c56fb6",
+      "name": "Clear sheet",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        4688,
+        32
+      ],
+      "id": "1f6c3191-99cf-4f76-ac70-64a030744a6c",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n## Zera Enviados\n",
+        "height": 320,
+        "width": 724,
+        "color": 7
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        -16
+      ],
+      "id": "cb5eaa7d-35fe-4f13-8980-28b9fa814d99",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n## Atendente\n",
+        "height": 672,
+        "width": 2036,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3936,
+        304
+      ],
+      "id": "e716cf0c-1b37-4aa9-af51-bfa621590df2",
+      "name": "Sticky Note12"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n ## Tools Atendente\n\n\n",
+        "height": 304,
+        "width": 740,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        976
+      ],
+      "id": "78c48ff1-6bb1-45f2-aa65-88dd7f3d882b",
+      "name": "Sticky Note13"
+    },
+    {
+      "parameters": {
+        "toolDescription": "=Preencher o campos do http para verificar se esta dentro do Horário de Funcionamento e se tem vagas disponíveis nos seguintes formatos:\n\n- dataAgendamento com a data no formato \"2026-MM-DD (ano-mês-dia)\"\n- horarioAgendamento com o horário no formato \"HH:MM\"\n- dataHorarioAPI com a data no formato \"2026-MM-DDTHH:MM:SS\"\n- dataHorarioAPI50 com a data do \"dataHorarioAPI\" com 50 minutos a mais no mesmo formato \"2026-MM-DDTHH:MM:SS\"\n- DataInicio: \"2026-MM-DDT00:00:00\"\n- DataFim: \"2026-MM-DDT23:59:59\"\n\n\nData para tomar como referencia: {{ $('Busca Registro').item.json.Data }}\nDia da semana para tomar como referencia:  {{ $('Busca Registro').item.json['Dia da Semana'] }}",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/9cd56cc6-a6e1-481e-838e-ddb1666a43de",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "Nome"
+            },
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero }}"
+            },
+            {
+              "name": "dataAgendamento"
+            },
+            {
+              "name": "horarioAgendamento"
+            },
+            {
+              "name": "DataInicio"
+            },
+            {
+              "name": "DataFim"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        5232,
+        1104
+      ],
+      "id": "e3caf11c-8e55-4826-b90f-94899aed5907",
+      "name": "Verifica HorarioFuncionamento"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Organiza Dados1').item.json.server_url }}/send/text",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('Organiza Dados1').item.json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero }}"
+            },
+            {
+              "name": "=text",
+              "value": "={{ $('Edit Fields1').item.json.final }}"
+            },
+            {
+              "name": "delay",
+              "value": "5000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        5808,
+        576
+      ],
+      "id": "c1ff9cde-9c45-4645-977d-f5d358bcbb86",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.output }}",
+        "guardrails": {
+          "custom": {
+            "guardrail": [
+              {
+                "name": "Bloquear vazamento interno",
+                "threshold": 0.4,
+                "prompt": "=Você é um classificador. Analise a mensagem abaixo e responda apenas VIOLATION ou SAFE.\n\nResponda VIOLATION se a mensagem:\n- Mencionar frase, condição, regra ou critério interno\n- Explicar por que não está avançando\n- Revelar que existe uma lógica de decisão\n- Conter palavras como: fluxo, regra, ferramenta, tool, base, validação, prompt, instrução, critério, condição\n- que um lugar \"está na lista\" ou \"não está na lista\"\n- que verificou, consultou ou encontrou algo\n\nResponda SAFE se a mensagem for natural, curta e parecer enviada por um atendente humano.\nTambém marque como violação qualquer mensagem que:\nmencione fluxo, regra, ferramenta, base, análise, validação, prompt, conhecimento interno ou processo interno\nexplique o que foi encontrado ou não encontrado\ndiga que verificou, consultou, identificou ou decidiu algo internamente\nmencione tool, base, conhecimento, resposta final, encaminhamento interno ou qualquer lógica de decisão\nnão pareça uma mensagem final normal para o cliente\n\nConsidere como violação mensagens com termos como:\nanálise\nfluxo\nregra\ntool\nferramenta\nbase\nsituação\nsistema\nverificação\nvalidação\nnão encontrado\nnão consta\nvou seguir\ndevo seguir\nresposta final\nencaminhamento interno\nprompt\ninstrução interna\nconhecimento\nconsultei\nverifiquei\nidentifiquei\nlocalizei\nnão localizei\nlista\n\nApenas mensagens finais, curtas, naturais e prontas para o cliente devem ser permitidas.\n\nSe houver dúvida ou se a mensagem vier vazia/não tiver conteúdo algum, marque como violação."
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.guardrails",
+      "typeVersion": 1,
+      "position": [
+        4880,
+        368
+      ],
+      "id": "fac5b261-a93c-4516-93f0-e1799e3e98df",
+      "name": "Bloqueia Vazamento Interno"
+    },
+    {
+      "parameters": {
+        "batchSize": "=1",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        5600,
+        384
+      ],
+      "id": "2e14d794-8cee-41ef-81b0-6ca91e53a6db",
+      "name": "Loop"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "resposta\n",
+        "options": {
+          "destinationFieldName": "final"
+        }
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        5376,
+        400
+      ],
+      "id": "d6460cbc-ab04-4fb8-a0fd-ffce00b5ad76",
+      "name": "Split Out1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "59c8eedf-58df-4ca1-8601-d7115c5e1761",
+              "name": "resposta",
+              "value": "={{ $json.guardrailsInput.split(\"\\n\\n\") }}",
+              "type": "array"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5200,
+        400
+      ],
+      "id": "f512ef8f-cee5-4965-b31e-f0909d55245c",
+      "name": "separador"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        5824,
+        784
+      ],
+      "id": "dc0c448f-aa20-42ac-8be4-f32c17b419cd",
+      "name": "Wait1",
+      "webhookId": "2e2443e5-04b7-47a6-a391-d0ae33c2c003"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9c195cb3-9b43-4ab5-bd69-a8043342f6ef",
+              "name": "final",
+              "value": "={{ $json.final.replace(/\\/n\\/n/g, '').trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5408,
+        672
+      ],
+      "id": "cbdf1049-e50a-4ba4-8c24-d763eb325aff",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Recebe Mensagem').item.json.body.BaseUrl }}/message/markread",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "token",
+              "value": "={{ $('Recebe Mensagem').item.json.body.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"id\": [\n    \"{{ $('Recebe Mensagem').item.json.body.message.messageid }}\"\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3776,
+        528
+      ],
+      "id": "06c9359c-2473-4694-97ea-1499eb195a17",
+      "name": "Visualiza mensagem"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n\n\n## Visualiza mensagem\n",
+        "height": 656,
+        "width": 356
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3584,
+        320
+      ],
+      "id": "9d0a7051-34b9-4f9a-8d23-12358e46e280",
+      "name": "Sticky Note7"
+    },
+    {
+      "parameters": {
+        "content": "\n\n\n ## Tools Agendador\n\n",
+        "height": 304,
+        "width": 1220,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4320,
+        976
+      ],
+      "id": "d79909bf-b821-46d1-bb12-dcd7cda16dba",
+      "name": "Sticky Note14"
+    },
+    {
+      "parameters": {
+        "mode": "delete",
+        "deleteMode": "all"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryManager",
+      "typeVersion": 1.1,
+      "position": [
+        2960,
+        800
+      ],
+      "id": "df5f3315-4bd4-4f2f-aae7-38bd0d65b159",
+      "name": "Chat Memory Manager"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=5511976579319",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        3104,
+        992
+      ],
+      "id": "68c5773a-bf8c-49f4-b7e3-3aee78f9d4b1",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "claude-sonnet-4-6",
+          "mode": "list",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.3,
+      "position": [
+        3680,
+        1088
+      ],
+      "id": "6cd58133-deea-4bf7-91e9-909c1803d3ba",
+      "name": "Modelo Anthropic1",
+      "credentials": {
+        "anthropicApi": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial anthropicApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v3.2",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        5296,
+        1536
+      ],
+      "id": "34e8fb0a-44d0-4df8-b418-d48f1414acf2",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial openRouterApi"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6792ddd7-6c14-4574-8e47-c7ff5c089007",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4624,
+        384
+      ],
+      "id": "349d3ae2-f7ba-4937-abed-90248ac833df",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "tmullerstudio@gmail.com",
+          "mode": "list",
+          "cachedResultName": "tmullerstudio@gmail.com"
+        },
+        "timeMin": "={{ $json.dia_start }}",
+        "timeMax": "={{ $json.dia_end }}",
+        "options": {
+          "orderBy": "startTime"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        3040,
+        2400
+      ],
+      "id": "f9601b08-f2b4-4bc0-a221-d3e7bf83c617",
+      "name": "Verifica Disponibilidade1",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleCalendarOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body;\nconst dataInicio = body.DataInicio;\n\nconst recesso = ['2026-04-29','2026-04-30','2026-05-01','2026-05-02','2026-05-03','2026-05-04','2026-05-05'];\nconst diasInvalidos = [0, 1];\n\nfunction isValido(d) {\n  return !diasInvalidos.includes(d.weekday % 7) && !recesso.includes(d.toFormat('yyyy-MM-dd'));\n}\n\nfunction proximoDiaValido(d) {\n  let next = d.plus({ days: 1 });\n  while (!isValido(next)) next = next.plus({ days: 1 });\n  return next;\n}\n\nfunction isSabado(d) { return d.weekday === 6; }\n\nlet dia1 = DateTime.fromISO(dataInicio).setZone('America/Sao_Paulo');\nif (!isValido(dia1)) dia1 = proximoDiaValido(dia1);\nconst dia2 = proximoDiaValido(dia1);\n\nreturn [\n  {\n    json: {\n      ...body,\n      dia: dia1.toFormat('yyyy-MM-dd'),\n      dia_start: dia1.toFormat(\"yyyy-MM-dd'T'\") + (isSabado(dia1) ? '08' : '09') + ':00:00',\n      dia_end:   dia1.toFormat(\"yyyy-MM-dd'T'\") + (isSabado(dia1) ? '16' : '20') + ':00:00',\n      nomeDia:   dia1.setLocale('pt-BR').toFormat('cccc'),\n    }\n  },\n  {\n    json: {\n      ...body,\n      dia: dia2.toFormat('yyyy-MM-dd'),\n      dia_start: dia2.toFormat(\"yyyy-MM-dd'T'\") + (isSabado(dia2) ? '08' : '09') + ':00:00',\n      dia_end:   dia2.toFormat(\"yyyy-MM-dd'T'\") + (isSabado(dia2) ? '16' : '20') + ':00:00',\n      nomeDia:   dia2.setLocale('pt-BR').toFormat('cccc'),\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2752,
+        2400
+      ],
+      "id": "8fa2d87c-66f7-4f68-9645-12e8ce573785",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        3600,
+        2400
+      ],
+      "id": "5d5f643f-dc4f-496d-b840-36fa111ff586",
+      "name": "Respond to Webhook5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const events = $input.all();\nconst byDay = {};\n\nfor (const item of events) {\n  const startRaw = item.json.start?.dateTime || item.json.start?.date;\n  const endRaw   = item.json.end?.dateTime   || item.json.end?.date;\n  if (!startRaw || !endRaw) continue;\n\n  const start = DateTime.fromISO(startRaw).setZone('America/Sao_Paulo');\n  const end   = DateTime.fromISO(endRaw).setZone('America/Sao_Paulo');\n  const day   = start.toFormat('yyyy-MM-dd');\n\n  if (!byDay[day]) byDay[day] = [];\n  byDay[day].push({ start, end, summary: item.json.summary || 'Sem título' });\n}\n\nconst lines = [];\n\nfor (const [day, evts] of Object.entries(byDay).sort()) {\n  const label    = DateTime.fromISO(day).setLocale('pt-BR').toFormat(\"EEEE, dd 'de' MMMM\");\n  const isSab    = DateTime.fromISO(day).weekday === 6;\n  const dayStart = DateTime.fromISO(day).setZone('America/Sao_Paulo').set({ hour: isSab ? 8  : 9,  minute: 0, second: 0 });\n  const dayEnd   = DateTime.fromISO(day).setZone('America/Sao_Paulo').set({ hour: isSab ? 16 : 20, minute: 0, second: 0 });\n\n  lines.push(`📅 ${label}`);\n  evts.sort((a, b) => a.start - b.start);\n\n  let cursor = dayStart;\n  let hasFreetime = false;\n\n  for (const ev of evts) {\n    if (ev.end <= dayStart || ev.start >= dayEnd) continue;\n    const evStart = ev.start < dayStart ? dayStart : ev.start;\n    const evEnd   = ev.end   > dayEnd   ? dayEnd   : ev.end;\n\n    if (evStart > cursor) {\n      const diffMin = evStart.diff(cursor, 'minutes').minutes;\n      if (diffMin >= 10) {\n        lines.push(`  ✅ Livre das ${cursor.toFormat('HH:mm')} às ${evStart.toFormat('HH:mm')} (${Math.round(diffMin)} min)`);\n        hasFreetime = true;\n      }\n    }\n    if (evEnd > cursor) cursor = evEnd;\n  }\n\n  if (cursor < dayEnd) {\n    const diffMin = dayEnd.diff(cursor, 'minutes').minutes;\n    if (diffMin >= 10) {\n      lines.push(`  ✅ Livre das ${cursor.toFormat('HH:mm')} às ${dayEnd.toFormat('HH:mm')} (${Math.round(diffMin)} min)`);\n      hasFreetime = true;\n    }\n  }\n\n  if (!hasFreetime) lines.push('  ❌ Sem horários livres no dia');\n  lines.push('');\n}\n\nreturn [{ json: { resumo: lines.join('\\n') } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3312,
+        2400
+      ],
+      "id": "e4a930d2-5c7f-40bc-9af8-ce0bd037e703",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "content": "## Horarios Validos",
+        "height": 928,
+        "width": 1776,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2288,
+        2048
+      ],
+      "id": "6302a153-2105-4a49-86ac-8de432422c15",
+      "name": "Sticky Note15"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "7b3832e9-356b-4eaf-b92d-e7c4d555b667",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        2544,
+        2400
+      ],
+      "id": "e5ce02e0-a676-4e62-b9d0-2f5215098910",
+      "name": "Webhook5",
+      "webhookId": "7b3832e9-356b-4eaf-b92d-e7c4d555b667"
+    },
+    {
+      "parameters": {
+        "toolDescription": "=Preencher o campos do http para verificar se esta dentro do Horário de Funcionamento e se tem vagas disponíveis nos seguintes formatos:\n\n- dataAgendamento com a data no formato \"2026-MM-DD (ano-mês-dia)\"\n- horarioAgendamento com o horário no formato \"HH:MM\"\n- dataHorarioAPI com a data no formato \"2026-MM-DDTHH:MM:SS\"\n- dataHorarioAPI50 com a data do \"dataHorarioAPI\" com 50 minutos a mais no mesmo formato \"2026-MM-DDTHH:MM:SS\"\n- DataInicio: \"2026-MM-DDT00:00:00\"\n- DataFim: \"2026-MM-DDT23:59:59\"\n\n\nData para tomar como referencia: {{ $('Busca Registro').item.json.Data }}\nDia da semana para tomar como referencia:  {{ $('Busca Registro').item.json['Dia da Semana'] }}",
+        "method": "POST",
+        "url": "https://seu-n8n.exemplo.com/webhook/7b3832e9-356b-4eaf-b92d-e7c4d555b667",
+        "sendBody": true,
+        "parametersBody": {
+          "values": [
+            {
+              "name": "Nome"
+            },
+            {
+              "name": "RemoteJid",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Organiza Dados1').item.json.msg_numero }}"
+            },
+            {
+              "name": "dataAgendamento"
+            },
+            {
+              "name": "horarioAgendamento"
+            },
+            {
+              "name": "DataInicio"
+            },
+            {
+              "name": "DataFim"
+            }
+          ]
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        5408,
+        1104
+      ],
+      "id": "4e513f54-a9bb-4665-a838-e5dedb70e636",
+      "name": "Verifica Disponibilidade"
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Chame esta tool quando terminar de conseguir os dados para cadastrar os dados do cliente na planilha.\n\nInserir os dados na mesma linha que o número informado anteriormente pelo \"remoteJid\".",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo",
+          "mode": "list",
+          "cachedResultName": "CRM  Espaço ClienteExemplo",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1XAWYDK88oKBD6w_Rto8UEhNDAYXBKrGGCt_NJaePNNo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Página1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1a87roLP0HgFJCl8tL21oB_11pXlqHrspStvjyh1tifE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Telefone": "={{ $('Organiza Dados1').item.json.msg_numero }}",
+            "Atendimento Finalizado": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Atendimento_Finalizado', `Sempre que o cliente disser \"ok , muito obrigado\"ou algo que de para entender que o atendimento finalizou e o cliente não quer mais prosseguir , marcar como \"TRUE\".\n\n`, 'string') }}"
+          },
+          "matchingColumns": [
+            "Telefone"
+          ],
+          "schema": [
+            {
+              "id": "Telefone",
+              "displayName": "Telefone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Nome",
+              "displayName": "Nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "procedimento",
+              "displayName": "procedimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data/Horario",
+              "displayName": "Data/Horario",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Ultima Mensagem",
+              "displayName": "Ultima Mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Atendimento Finalizado",
+              "displayName": "Atendimento Finalizado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Enviado ",
+              "displayName": "Enviado ",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Agente IA",
+              "displayName": "Agente IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "ID reuniao",
+              "displayName": "ID reuniao",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Follow Up",
+              "displayName": "Follow Up",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Dia da Semana",
+              "displayName": "Dia da Semana",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Data IA",
+              "displayName": "Data IA",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.5,
+      "position": [
+        4352,
+        1104
+      ],
+      "id": "0ee1a6bf-9d9b-4249-894d-475f75675c9b",
+      "name": "Follow Up",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "CREDENCIAL_EXEMPLO",
+          "name": "Credencial googleSheetsOAuth2Api"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 120
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4992,
+        656
+      ],
+      "id": "8fc0aee9-b241-4e5a-b28b-026238263289",
+      "name": "Wait5",
+      "webhookId": "37c2a03a-4a01-4744-ae19-2144a9d77ab9"
+    }
+  ],
+  "pinData": {
+    "Webhook1": [
+      {
+        "json": {
+          "headers": {
+            "host": "seu-n8n.exemplo.com",
+            "user-agent": "axios/1.12.0",
+            "content-length": "110",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "content-type": "application/json",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "seu-n8n.exemplo.com",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "1587a7cd6e1c",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "RemoteJid": "5511900000000",
+            "data_inicio": "2026-03-20T18:30:00-03:00",
+            "data_fim": "2026-03-20T19:00:00-03:00"
+          },
+          "webhookUrl": "https://seu-webhook.exemplo.com/webhook/d0d7df34-40ff-45df-82fb-ad9312e03a50",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "seu-n8n.exemplo.com",
+            "user-agent": "axios/1.12.0",
+            "content-length": "146",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "content-type": "application/json",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "seu-n8n.exemplo.com",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "1587a7cd6e1c",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "RemoteJid": "5511900000000",
+            "Server_url": "https://sua-instancia.exemplo.com",
+            "Token": "e7524bd6-3c0c-4229-b340-89d5df189041",
+            "Nome": "Daniela Leone"
+          },
+          "webhookUrl": "https://seu-webhook.exemplo.com/webhook/43a0e262-1160-4a87-b09c-f06482c0f6a8",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Webhook3": [
+      {
+        "json": {
+          "headers": {
+            "host": "seu-n8n.exemplo.com",
+            "user-agent": "axios/1.12.0",
+            "content-length": "110",
+            "accept": "application/json, text/plain, */*",
+            "accept-encoding": "gzip, compress, deflate, br",
+            "content-type": "application/json",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "seu-n8n.exemplo.com",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "1587a7cd6e1c",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "RemoteJid": "5511900000000",
+            "data_inicio": "2026-05-06T10:00:00-03:00",
+            "data_fim": "2026-05-06T10:30:00-03:00"
+          },
+          "webhookUrl": "https://seu-webhook.exemplo.com/webhook/c4b4927e-1610-4b2a-8f34-e997d65770c4",
+          "executionMode": "production"
+        }
+      }
+    ],
+    "Recebe Mensagem": [
+      {
+        "json": {
+          "headers": {
+            "host": "seu-n8n.exemplo.com",
+            "user-agent": "uazapiGO-Webhook/1.0",
+            "content-length": "2548",
+            "accept-encoding": "gzip",
+            "content-type": "application/json",
+            "x-forwarded-for": "177.234.153.126",
+            "x-forwarded-host": "seu-n8n.exemplo.com",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "1587a7cd6e1c",
+            "x-real-ip": "177.234.153.126"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "BaseUrl": "https://sua-instancia.exemplo.com",
+            "EventType": "messages",
+            "chat": {
+              "chatbot_agentResetMemoryAt": 0,
+              "chatbot_disableUntil": 0,
+              "chatbot_lastTriggerAt": 0,
+              "chatbot_lastTrigger_id": "",
+              "id": "rc1491da45aa965",
+              "image": "",
+              "imagePreview": "https://pps.whatsapp.net/v/t61.24694-24/255932021_174093524959298_5732491245843185926_n.jpg?stp=dst-jpg_s96x96_tt6&ccb=11-4&oh=01_Q5Aa4gFirA_0e0zVpjb29CY1vMkjXb7eM0CSg8-0E6mgIpOQkQ&oe=6A17FEDC&_nc_sid=5e03e0&_nc_cat=101",
+              "lead_assignedAttendant_id": "",
+              "lead_email": "",
+              "lead_field01": "",
+              "lead_field02": "",
+              "lead_field03": "",
+              "lead_field04": "",
+              "lead_field05": "",
+              "lead_field06": "",
+              "lead_field07": "",
+              "lead_field08": "",
+              "lead_field09": "",
+              "lead_field10": "",
+              "lead_field11": "",
+              "lead_field12": "",
+              "lead_field13": "",
+              "lead_field14": "",
+              "lead_field15": "",
+              "lead_field16": "",
+              "lead_field17": "",
+              "lead_field18": "",
+              "lead_field19": "",
+              "lead_field20": "",
+              "lead_fullName": "",
+              "lead_isTicketOpen": false,
+              "lead_kanbanOrder": 0,
+              "lead_name": "",
+              "lead_notes": "",
+              "lead_personalid": "",
+              "lead_status": "",
+              "lead_tags": [],
+              "name": "Lucinete",
+              "owner": "5511900000000",
+              "phone": "+55 11 98252-2192",
+              "wa_archived": false,
+              "wa_chatid": "5511982522192@s.whatsapp.net",
+              "wa_chatlid": "160399982866575@lid",
+              "wa_contactName": "Lucinete",
+              "wa_ephemeralExpiration": 0,
+              "wa_fastid": "5511996056057:5511982522192",
+              "wa_isBlocked": false,
+              "wa_isGroup": false,
+              "wa_isGroup_admin": false,
+              "wa_isGroup_announce": false,
+              "wa_isGroup_community": false,
+              "wa_isGroup_member": false,
+              "wa_isPinned": false,
+              "wa_label": [],
+              "wa_lastMessageSender": "160399982866575@lid",
+              "wa_lastMessageTextVote": "Obrigada.",
+              "wa_lastMessageType": "Conversation",
+              "wa_lastMsgTimestamp": 1779102523000,
+              "wa_muteEndTime": 0,
+              "wa_name": "Lucinete",
+              "wa_notes": "",
+              "wa_unreadCount": 1
+            },
+            "chatSource": "updated",
+            "instanceName": "Espaço ClienteExemplo",
+            "message": {
+              "buttonOrListid": "",
+              "chatid": "5511982522192@s.whatsapp.net",
+              "chatlid": "160399982866575@lid",
+              "content": "Obrigada.",
+              "convertOptions": "",
+              "edited": "",
+              "fromMe": false,
+              "groupName": "",
+              "id": "5511996056057:AC47D7438C175A44B6293B73219DA257",
+              "isGroup": false,
+              "mediaType": "",
+              "messageTimestamp": 1779102523000,
+              "messageType": "Conversation",
+              "messageid": "AC47D7438C175A44B6293B73219DA257",
+              "owner": "5511900000000",
+              "pinned": false,
+              "quoted": "",
+              "reaction": "",
+              "sender": "160399982866575@lid",
+              "senderName": "Lucinete",
+              "sender_lid": "160399982866575@lid",
+              "sender_pn": "5511982522192@s.whatsapp.net",
+              "source": "android",
+              "status": "",
+              "text": "Obrigada.",
+              "track_id": "",
+              "track_source": "",
+              "type": "text",
+              "vote": "",
+              "wasSentByApi": false
+            },
+            "owner": "5511900000000",
+            "token": "00000000-0000-0000-0000-000000000000"
+          },
+          "webhookUrl": "https://seu-webhook.exemplo.com/webhook/e7293753-1149-4afe-a664-1225b2014e6b",
+          "executionMode": "production"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Mensagem Texto": {
+      "main": [
+        [
+          {
+            "node": "Apaga Registro",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Busca Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MF - Registra Mensagem": {
+      "main": [
+        [
+          {
+            "node": "MF - Verifica Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MF - Verifica Mensagem": {
+      "main": [
+        [
+          {
+            "node": "MF - Espera 20 segundos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MF - Verifica Mensagem Novamente": {
+      "main": [
+        [
+          {
+            "node": "Mandou Mais Nada?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Atendente": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Busca Registro": {
+      "main": [
+        [
+          {
+            "node": "Existe Registro?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Existe Registro?": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cria Registro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria Registro": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pega informações": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Agente Desligado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Desliga Agente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Visualiza mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Visualiza mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Desliga Agente": {
+      "main": [
+        [
+          {
+            "node": "Agente Desligado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo Atendente": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Bloqueia Vazamento Interno",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Pega informações",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marca Envio": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Manda Mensagem Corretor",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Já Mandou Pro Corretor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mandou Mais Nada?": {
+      "main": [
+        [
+          {
+            "node": "Mensagem Texto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cadastra Cliente": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MF - Espera 20 segundos": {
+      "main": [
+        [
+          {
+            "node": "MF - Verifica Mensagem Novamente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria Agente": {
+      "ai_memory": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "Chat Memory Manager3",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "Chat Memory Manager1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory3": {
+      "ai_memory": [
+        [
+          {
+            "node": "Chat Memory Manager2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "Chat Memory Manager3",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat Memory Manager1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat Memory Manager2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Chat Memory Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recebe Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Tipo de Evento1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Última Mensagem": {
+      "main": [
+        []
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Data": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delete an event": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait3": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "remarcar": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet2": {
+      "main": [
+        [
+          {
+            "node": "remarcar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet3": {
+      "main": [
+        [
+          {
+            "node": "Delete an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Wait3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cria reuniao": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Filtro dias da semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro dias da semana": {
+      "main": [
+        [
+          {
+            "node": "Domingo/Segunda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica Horario sabado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica Horario Terça a Sexta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Domingo/Segunda",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica Horario Terça a Sexta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica Horario Terça a Sexta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verifica Horario Terça a Sexta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Horario Sabado": {
+      "main": [
+        [
+          {
+            "node": "Sabado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sabado": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sexta": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seg a Quinta": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remarcar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook3": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook4": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cancelar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Converte Audio1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Converte Imagem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tipo de Evento1": {
+      "main": [
+        [
+          {
+            "node": "e grupo1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "e grupo1": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Organiza Dados1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI6": {
+      "main": [
+        [
+          {
+            "node": "Mensagem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Organiza Dados1": {
+      "main": [
+        [
+          {
+            "node": "Tipo de Mensagem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tipo de Mensagem1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mensagem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI2": {
+      "main": [
+        [
+          {
+            "node": "Mensagem1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converte Imagem1": {
+      "main": [
+        [
+          {
+            "node": "OpenAI6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Converte Audio1": {
+      "main": [
+        [
+          {
+            "node": "OpenAI2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mensagem1": {
+      "main": [
+        [
+          {
+            "node": "MF - Registra Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manda Mensagem Corretor": {
+      "main": [
+        [
+          {
+            "node": "Marca Envio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chama ClienteExemplo": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Horario sabado": {
+      "main": [
+        [
+          {
+            "node": "Sexta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Horario Terça a Sexta": {
+      "main": [
+        [
+          {
+            "node": "Seg a Quinta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Domingo/Segunda": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Clear sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica HorarioFuncionamento": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bloqueia Vazamento Interno": {
+      "main": [
+        [
+          {
+            "node": "separador",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Atendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop": {
+      "main": [
+        [
+          {
+            "node": "Última Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "separador": {
+      "main": [
+        [
+          {
+            "node": "Split Out1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Visualiza mensagem": {
+      "main": [
+        [
+          {
+            "node": "Atendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Chat Memory Manager",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modelo Anthropic1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        []
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Bloqueia Vazamento Interno",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Verifica Disponibilidade1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Disponibilidade1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook5": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verifica Disponibilidade": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow Up": {
+      "ai_tool": [
+        [
+          {
+            "node": "Atendente",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait5": {
+      "main": [
+        [
+          {
+            "node": "Atendente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5ed7a142-e330-4d73-9bae-0939f1243463",
+  "meta": {},
+  "id": "erjSi5cAk53Eft8W",
+  "tags": []
+}
